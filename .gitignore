@@ -48,3 +48,6 @@ run_server/
 backups/
 .claude/
 *.log
+
+# local chat image copies
+shots/
