@@ -54,3 +54,9 @@ shots/
 
 # NarraFork session attachments
 .narrafork/
+
+# generated CurseForge helper scripts
+curseforge/cf_create_project_fill.js
+curseforge/cf_create_project_noicon.js
+curseforge/cf_set_links.js
+curseforge/md2html.js

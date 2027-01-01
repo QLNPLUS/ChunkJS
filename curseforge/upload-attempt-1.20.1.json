@@ -1,0 +1,17 @@
+{
+  "startedUtc": "2027-01-01T07:18:41.712662+00:00",
+  "sha256": "c8b409cedf3228d3a6208676e99338c8d371487c8f0d21fdb0c166329b05e10f",
+  "metadata": {
+    "changelog": "First CurseForge release of ChunkJS (v1.5.0).\n\n- Chunk operations: deleteChunk, exportChunk, importChunk, importChunks, clearDroppedItems.\n- Region operations: exportRegion, importRegion, copyRegion, deleteRegion, deleteChunkRegion.\n- Region operations handle the whole region file set (.mca + external .mcc), validate sources and swap files atomically with rollback.\n- Multi-version build: 1.20.1 Forge (KubeJS 2001.x) and 1.21.1 NeoForge (KubeJS 2101.x) from one Stonecutter source tree.\n- New flat emblem mod icon.\n\n---\n\nChunkJS 首个 CurseForge 版本（v1.5.0）。\n\n- 区块操作：deleteChunk、exportChunk、importChunk、importChunks、clearDroppedItems。\n- 区域操作：exportRegion、importRegion、copyRegion、deleteRegion、deleteChunkRegion。\n- 区域操作按完整区域文件集处理（.mca + 外部 .mcc），导入前校验源文件，原子替换并在失败时回滚。\n- 单份 Stonecutter 源码同时构建 1.20.1 Forge（KubeJS 2001.x）与 1.21.1 NeoForge（KubeJS 2101.x）。\n- 全新的扁平徽标图标。\n",
+    "changelogType": "markdown",
+    "displayName": "ChunkJS-1.20.1-forge-1.5.0",
+    "releaseType": "release",
+    "gameVersions": [
+      9990,
+      7498,
+      8326,
+      9638,
+      9639
+    ]
+  }
+}

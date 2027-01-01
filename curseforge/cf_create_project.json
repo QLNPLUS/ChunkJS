@@ -1,0 +1,16 @@
+{
+  "name": "ChunkJS",
+  "summary": "KubeJS addon for server-side chunk and MCA region file manipulation: delete, export, import and copy chunks or whole regions from scripts.",
+  "license": "All Rights Reserved",
+  "distribution": "Do not allow distribution to 3rd party",
+  "allowComments": true,
+  "projectPages": true,
+  "autoCreate": true,
+  "dropdowns": [
+    ["Class", "Mods"],
+    ["Main category", "KubeJS"],
+    ["Additional categories", "Server Utility"]
+  ],
+  "description": "description.md",
+  "icon": "icon.png"
+}
