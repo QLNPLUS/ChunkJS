@@ -1,7 +1,8 @@
 package org.chunkjs.reflection;
 
+//? if forge {
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
-
+//?}
 import java.lang.reflect.Field;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -10,9 +11,21 @@ import java.util.List;
 
 public class ReflectionHelper {
 
+    /**
+     * Find a declared field by name, remapping the name to SRG on Forge where
+     * Minecraft classes still use SRG field names at runtime.
+     */
+    private static Field findDeclaredField(Class<?> clazz, String fieldName) throws NoSuchFieldException {
+//? if forge {
+        return ObfuscationReflectionHelper.findField(clazz, fieldName);
+//?} else {
+        /*return clazz.getDeclaredField(fieldName);
+*///?}
+    }
+
     public static Field findField(Class<?> clazz, String fieldName) {
         try {
-            Field field = ObfuscationReflectionHelper.findField(clazz, fieldName);
+            Field field = findDeclaredField(clazz, fieldName);
             field.setAccessible(true);
             return field;
         } catch (Exception e) {
@@ -22,13 +35,17 @@ public class ReflectionHelper {
     }
 
     public static Field findFieldInHierarchy(Class<?> clazz, String fieldName) {
-        try {
-            Field field = ObfuscationReflectionHelper.findField(clazz, fieldName);
-            field.setAccessible(true);
-            return field;
-        } catch (Exception e) {
-            return null;
+        Class<?> current = clazz;
+        while (current != null && current != Object.class) {
+            try {
+                Field field = findDeclaredField(current, fieldName);
+                field.setAccessible(true);
+                return field;
+            } catch (Exception ignored) {
+            }
+            current = current.getSuperclass();
         }
+        return null;
     }
 
     public static Field findFieldByType(Class<?> clazz, Class<?> fieldType) {

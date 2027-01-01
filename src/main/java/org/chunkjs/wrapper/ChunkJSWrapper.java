@@ -6,7 +6,11 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+//? if neoforge {
+/*import net.neoforged.neoforge.server.ServerLifecycleHooks;
+*///?} else {
 import net.minecraftforge.server.ServerLifecycleHooks;
+//?}
 import org.chunkjs.ChunkJS;
 import org.chunkjs.operations.RegionFileOperations;
 
@@ -80,9 +84,9 @@ public class ChunkJSWrapper {
     }
 
     /**
-     * Bulk import: blocks are placed for ALL chunks first, then block entities
-     * are restored for ALL chunks — avoiding cross-chunk consistency issues
-     * with Create mod multi-block structures.
+     * Bulk import multiple chunks. Every chunk is cleared, rebuilt (blocks plus
+     * block entity NBT) and persisted first; client block entity packets are
+     * only sent afterwards, once all chunks are in place.
      * <p>
      * Usage from KubeJS:
      * <pre>{@code

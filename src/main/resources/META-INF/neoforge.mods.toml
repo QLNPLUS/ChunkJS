@@ -1,0 +1,40 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "All Rights Reserved"
+
+[[mods]]
+modId = "chunkjs"
+version = "${mod_version}"
+displayName = "ChunkJS"
+authors = "${mod_authors}"
+description = '''
+KubeJS addon for MCA region and chunk manipulation at runtime.
+
+Region operations:
+  ChunkJS.deleteRegion(dim, rx, rz)
+  ChunkJS.deleteChunkRegion(dim, cx, cz)
+  ChunkJS.copyRegion(dim, sourcePath, rx, rz)
+  ChunkJS.exportRegion(dim, rx, rz, destDir)
+  ChunkJS.importRegion(dim, sourcePath, rx, rz)
+
+Chunk operations:
+  ChunkJS.deleteChunk(dim, cx, cz)
+  ChunkJS.exportChunk(dim, cx, cz, destPath)
+  ChunkJS.importChunk(dim, cx, cz, sourcePath)
+  ChunkJS.importChunks(dim, paths[], chunkXs[], chunkZs[])
+  ChunkJS.clearDroppedItems(dim, cx, cz)
+'''
+
+[[dependencies.chunkjs]]
+    modId = "neoforge"
+    type = "required"
+    versionRange = "[21.1,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.chunkjs]]
+    modId = "kubejs"
+    type = "required"
+    versionRange = "[2101,)"
+    ordering = "NONE"
+    side = "BOTH"

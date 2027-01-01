@@ -4,9 +4,9 @@ license = "All Rights Reserved"
 
 [[mods]]
 modId = "chunkjs"
-version = "1.4.0"
+version = "${mod_version}"
 displayName = "ChunkJS"
-authors = "ChunkJS contributors"
+authors = "${mod_authors}"
 description = '''
 KubeJS addon for MCA region and chunk manipulation at runtime.
 
@@ -21,6 +21,8 @@ Chunk operations:
   ChunkJS.deleteChunk(dim, cx, cz)
   ChunkJS.exportChunk(dim, cx, cz, destPath)
   ChunkJS.importChunk(dim, cx, cz, sourcePath)
+  ChunkJS.importChunks(dim, paths[], chunkXs[], chunkZs[])
+  ChunkJS.clearDroppedItems(dim, cx, cz)
 '''
 
 [[dependencies.chunkjs]]

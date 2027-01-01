@@ -1,6 +1,10 @@
 package org.chunkjs;
 
+//? if neoforge {
+/*import net.neoforged.fml.common.Mod;
+*///?} else {
 import net.minecraftforge.fml.common.Mod;
+//?}
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
