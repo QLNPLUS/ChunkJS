@@ -1,5 +1,7 @@
 # ChunkJS
 
+<img src="src/main/resources/icon.png" width="128" alt="ChunkJS icon">
+
 ChunkJS 是一个 KubeJS 附属模组，为服务端脚本提供**区块**与 **MCA 区域文件**的运行时操作能力：
 删除/导出/导入单个区块，以及导出/导入/复制/删除整个 MCA 区域。
 

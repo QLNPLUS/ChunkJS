@@ -6,6 +6,7 @@ license = "All Rights Reserved"
 modId = "chunkjs"
 version = "${mod_version}"
 displayName = "ChunkJS"
+logoFile = "icon.png"
 authors = "${mod_authors}"
 description = '''
 KubeJS addon for MCA region and chunk manipulation at runtime.
