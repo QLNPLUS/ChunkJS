@@ -48,9 +48,9 @@ repositories {
 }
 
 dependencies {
-    compileOnly("dev.latvian.mods:kubejs-forge:$kjsVersion")
-    compileOnly("dev.latvian.mods:rhino-forge:$rhinoVer")
-    compileOnly("dev.architectury:architectury-forge:$archVer")
+    implementation("dev.latvian.mods:kubejs-forge:$kjsVersion")
+    implementation("dev.latvian.mods:rhino-forge:$rhinoVer")
+    implementation("dev.architectury:architectury-forge:$archVer")
 }
 
 legacyForge {

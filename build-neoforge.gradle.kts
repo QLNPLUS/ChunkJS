@@ -39,8 +39,8 @@ repositories {
 }
 
 dependencies {
-    // KubeJS is provided by the modpack at runtime; only its API is needed to compile.
-    compileOnly("dev.latvian.mods:kubejs-neoforge:$kjsVersion") {
+    // KubeJS is provided by the modpack at runtime; it is only needed on the dev classpath.
+    implementation("dev.latvian.mods:kubejs-neoforge:$kjsVersion") {
         isTransitive = false
     }
 }
