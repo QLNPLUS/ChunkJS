@@ -51,3 +51,6 @@ backups/
 
 # local chat image copies
 shots/
+
+# NarraFork session attachments
+.narrafork/
