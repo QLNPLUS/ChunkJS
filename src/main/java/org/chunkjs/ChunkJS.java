@@ -7,6 +7,7 @@ import net.minecraftforge.fml.common.Mod;
 //?}
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.chunkjs.jobs.ChunkJSJobs;
 
 @Mod("chunkjs")
 public class ChunkJS {
@@ -15,5 +16,10 @@ public class ChunkJS {
 
     public ChunkJS() {
         LOGGER.info("ChunkJS loaded - MCA region file manipulation for KubeJS");
+//? if forge {
+        net.minecraftforge.common.MinecraftForge.EVENT_BUS.addListener(ChunkJSJobs::onServerTick);
+//?} else {
+        /*net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(ChunkJSJobs::onServerTick);
+*///?}
     }
 }

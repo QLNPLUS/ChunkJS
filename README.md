@@ -3,7 +3,7 @@
 <img src="src/main/resources/icon.png" width="128" alt="ChunkJS icon">
 
 ChunkJS 是一个 KubeJS 附属模组，为服务端脚本提供**区块**与 **MCA 区域文件**的运行时操作能力：
-删除/导出/导入单个区块，以及导出/导入/复制/删除整个 MCA 区域。
+查询/卸载/刷新区块，删除/导出/导入单个或批量区块与矩形区域，异步分批作业，以及导出/导入/复制/删除整个 MCA 区域。
 
 API 参考见 [API.md](API.md)。
 
@@ -39,6 +39,28 @@ ChunkJS.exportRegion("minecraft:overworld", 0, 0, "regions/backup")
 ChunkJS.importRegion("minecraft:overworld", "regions/backup/r.0.0.mca", 0, 0)
 ChunkJS.copyRegion("minecraft:overworld", "regions/backup/r.0.0.mca", 0, 0)
 ChunkJS.deleteRegion("minecraft:overworld", 0, 0)
+
+// 查询与诊断
+ChunkJS.getChunkInfo("minecraft:overworld", 0, 0)
+ChunkJS.getRegionInfo("minecraft:overworld", 0, 0)
+ChunkJS.listChunks("minecraft:overworld", 0, 0)
+ChunkJS.getRegionBlockers("minecraft:overworld", 0, 0)
+
+// 卸载 / 客户端刷新
+ChunkJS.unloadChunk("minecraft:overworld", 0, 0)
+ChunkJS.unloadRegion("minecraft:overworld", 0, 0)
+ChunkJS.refreshChunk("minecraft:overworld", 0, 0)
+
+// 批量与矩形区域
+ChunkJS.exportChunks("minecraft:overworld", [0, 1], [0, 1], "backup/chunks")
+ChunkJS.deleteChunks("minecraft:overworld", [0, 1], [0, 1])
+ChunkJS.exportArea("minecraft:overworld", 0, 0, 15, 15, "area_backup")
+ChunkJS.importArea("minecraft:overworld", "area_backup", 500, 0)
+
+// 异步分批作业（每 tick 1 个区块）
+var job = ChunkJS.deleteChunksAsync("minecraft:overworld", xs, zs)
+ChunkJS.jobStatus(job)
+ChunkJS.cancelJob(job)
 ```
 
 相对路径以 `<服务端>/config/chunkjs/` 为根目录，也可以使用绝对路径。区域操作要求目标区域完全卸载（没有玩家、强制加载票据等）。

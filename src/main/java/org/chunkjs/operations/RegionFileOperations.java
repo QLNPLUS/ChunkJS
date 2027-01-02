@@ -80,18 +80,133 @@ public class RegionFileOperations {
         ChunkJS.LOGGER.info("ChunkJS: deleting chunk ({}, {}) in region ({}, {})",
             chunkX, chunkZ, chunkX >> 5, chunkZ >> 5);
         try {
+            ChunkPos pos = new ChunkPos(chunkX, chunkZ);
             ChunkMap chunkMap = getChunkMap(level);
-            chunkMap.write(new ChunkPos(chunkX, chunkZ), null);
+            chunkMap.write(pos, null);
             chunkMap.flushWorker();
 
             LevelChunk chunk = getLoadedChunk(level, chunkX, chunkZ);
             if (chunk != null) {
                 clearChunkInMemory(chunk, chunkX, chunkZ, level);
+                // The emptied chunk stays in memory for clients, but must not be
+                // written back to disk by the next autosave or unload save.
+                chunk.setUnsaved(false);
+            }
+            // A chunk that is loaded or still in the unload pipeline can be saved
+            // again later (unload save / autosave / ticking fluid updates). Watch
+            // it and re-apply the disk delete once the chunk map has let go of it.
+            if (chunk != null || isUnloadPending(chunkMap, pos.toLong())) {
+                deferDelete(level, pos.toLong());
+                ChunkJS.LOGGER.debug("ChunkJS: chunk ({}, {}) is loaded or unloading; disk delete will be re-applied",
+                    chunkX, chunkZ);
             }
             return true;
         } catch (Exception e) {
             ChunkJS.LOGGER.error("ChunkJS: failed to delete chunk ({}, {})", chunkX, chunkZ, e);
             return false;
+        }
+    }
+
+    // ---- deferred deletes (chunk unload saves can rewrite a deleted chunk) ----
+
+    private static final class DeferredDelete {
+        final net.minecraft.server.MinecraftServer server;
+        final ResourceKey<Level> dimension;
+        final long pos;
+        int ticks;
+
+        DeferredDelete(net.minecraft.server.MinecraftServer server, ResourceKey<Level> dimension, long pos) {
+            this.server = server;
+            this.dimension = dimension;
+            this.pos = pos;
+        }
+    }
+
+    private static final List<DeferredDelete> DEFERRED_DELETES = new ArrayList<>();
+
+    private static void deferDelete(ServerLevel level, long pos) {
+        synchronized (DEFERRED_DELETES) {
+            for (DeferredDelete pending : DEFERRED_DELETES) {
+                if (pending.pos == pos && pending.dimension.equals(level.dimension())
+                        && pending.server == level.getServer()) {
+                    pending.ticks = 0;
+                    return;
+                }
+            }
+            DEFERRED_DELETES.add(new DeferredDelete(level.getServer(), level.dimension(), pos));
+        }
+    }
+
+    /** True when the chunk sits in the chunk map's unload pipeline (toDrop / pendingUnloads). */
+    private static boolean isUnloadPending(ChunkMap chunkMap, long pos) {
+        try {
+            Field pendingField = ReflectionHelper.findFieldInHierarchy(ChunkMap.class, "pendingUnloads");
+            if (pendingField != null) {
+                Object pending = pendingField.get(chunkMap);
+                if (pending instanceof it.unimi.dsi.fastutil.longs.Long2ObjectMap<?> unloads) {
+                    if (unloads.containsKey(pos)) return true;
+                } else if (pending instanceof Map<?, ?> unloads && unloads.containsKey(pos)) {
+                    return true;
+                }
+            }
+            Field dropField = ReflectionHelper.findFieldInHierarchy(ChunkMap.class, "toDrop");
+            if (dropField != null) {
+                Object drop = dropField.get(chunkMap);
+                if (drop instanceof it.unimi.dsi.fastutil.longs.LongSet toDrop && toDrop.contains(pos)) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            ChunkJS.LOGGER.debug("ChunkJS: failed to inspect pending unloads: {}", e.toString());
+        }
+        return false;
+    }
+
+    /** Give up waiting for a loaded/ticking chunk to unload after this many ticks. */
+    private static final int MAX_DEFERRED_TICKS = 12000;
+
+    /**
+     * Called every server tick. Re-applies deletions for chunks that were loaded
+     * (or still saving during unload) when {@link #deleteChunk} ran, as soon as
+     * the chunk map has let go of the chunk — so a late save cannot resurrect a
+     * deleted chunk.
+     */
+    public static void processDeferredDeletes(net.minecraft.server.MinecraftServer server) {
+        if (DEFERRED_DELETES.isEmpty()) return;
+        synchronized (DEFERRED_DELETES) {
+            var iterator = DEFERRED_DELETES.iterator();
+            while (iterator.hasNext()) {
+                DeferredDelete pending = iterator.next();
+                if (pending.server != server) continue;
+                pending.ticks++;
+                ServerLevel level = server.getLevel(pending.dimension);
+                if (level == null) {
+                    if (pending.ticks > 400) iterator.remove();
+                    continue;
+                }
+                int chunkX = ChunkPos.getX(pending.pos);
+                int chunkZ = ChunkPos.getZ(pending.pos);
+                try {
+                    ChunkMap chunkMap = getChunkMap(level);
+                    LevelChunk loaded = getLoadedChunk(level, chunkX, chunkZ);
+                    if (loaded != null) {
+                        // Keep the emptied chunk from being marked dirty while it waits to unload.
+                        loaded.setUnsaved(false);
+                    }
+                    boolean pendingUnload = isUnloadPending(chunkMap, pending.pos);
+                    boolean expired = pending.ticks > MAX_DEFERRED_TICKS;
+                    if ((loaded != null || pendingUnload) && !expired) continue;
+
+                    chunkMap.write(new ChunkPos(chunkX, chunkZ), null);
+                    chunkMap.flushWorker();
+                    iterator.remove();
+                    ChunkJS.LOGGER.debug("ChunkJS: deferred delete applied for chunk ({}, {}) in {}",
+                        chunkX, chunkZ, pending.dimension.location());
+                } catch (Exception e) {
+                    ChunkJS.LOGGER.debug("ChunkJS: deferred delete failed: {}", e.toString());
+                    iterator.remove();
+                }
+            }
         }
     }
 
@@ -335,11 +450,11 @@ public class RegionFileOperations {
         return p;
     }
 
-    private static Path resolveExportPath(ServerLevel level, String userPath) {
+    static Path resolveExportPath(ServerLevel level, String userPath) {
         return resolveUserPath(level, userPath, true);
     }
 
-    private static Path resolveInputPath(ServerLevel level, String userPath) {
+    static Path resolveInputPath(ServerLevel level, String userPath) {
         return resolveUserPath(level, userPath, false);
     }
 
@@ -504,7 +619,7 @@ public class RegionFileOperations {
     }
 
     /** Returns the chunk if it is already loaded, otherwise {@code null}. */
-    private static LevelChunk getLoadedChunk(ServerLevel level, int chunkX, int chunkZ) {
+    static LevelChunk getLoadedChunk(ServerLevel level, int chunkX, int chunkZ) {
         ServerChunkCache cache = level.getChunkSource();
 //? if >=1.21 {
         /*return cache.getChunkNow(chunkX, chunkZ);
@@ -830,7 +945,7 @@ public class RegionFileOperations {
         return files;
     }
 
-    private static List<Path> collectExternalRegionFiles(Path directory, int regionX, int regionZ)
+    static List<Path> collectExternalRegionFiles(Path directory, int regionX, int regionZ)
             throws Exception {
         List<Path> files = new ArrayList<>();
         if (!Files.isDirectory(directory)) return files;
@@ -985,7 +1100,7 @@ public class RegionFileOperations {
 
     // ---- reflection access to chunk storage ----
 
-    private static ChunkMap getChunkMap(ServerLevel level) throws Exception {
+    static ChunkMap getChunkMap(ServerLevel level) throws Exception {
         if (chunkMapField == null) {
             chunkMapField = ReflectionHelper.findFieldByType(ServerChunkCache.class, ChunkMap.class);
             if (chunkMapField == null) {
@@ -1086,7 +1201,7 @@ public class RegionFileOperations {
 
     // ---- dimension paths ----
 
-    private static Path resolveRegionFilePath(ServerLevel level, int rx, int rz) {
+    static Path resolveRegionFilePath(ServerLevel level, int rx, int rz) {
         return resolveDimensionPath(level).resolve("region")
             .resolve("r." + rx + "." + rz + ".mca");
     }

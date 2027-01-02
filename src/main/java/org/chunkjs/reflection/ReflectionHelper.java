@@ -4,6 +4,7 @@ package org.chunkjs.reflection;
 import net.minecraftforge.fml.util.ObfuscationReflectionHelper;
 //?}
 import java.lang.reflect.Field;
+import java.lang.reflect.Method;
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
 import java.util.ArrayList;
@@ -41,6 +42,29 @@ public class ReflectionHelper {
                 Field field = findDeclaredField(current, fieldName);
                 field.setAccessible(true);
                 return field;
+            } catch (Exception ignored) {
+            }
+            current = current.getSuperclass();
+        }
+        return null;
+    }
+
+    /**
+     * Find a declared method by name and exact parameter types, walking the
+     * class hierarchy. On Forge the name is remapped to SRG before lookup.
+     * Returns {@code null} when no such method exists.
+     */
+    public static Method findMethod(Class<?> clazz, String methodName, Class<?>... params) {
+        Class<?> current = clazz;
+        while (current != null && current != Object.class) {
+            try {
+//? if forge {
+                Method method = ObfuscationReflectionHelper.findMethod(current, methodName, params);
+//?} else {
+                /*Method method = current.getDeclaredMethod(methodName, params);
+*///?}
+                method.setAccessible(true);
+                return method;
             } catch (Exception ignored) {
             }
             current = current.getSuperclass();

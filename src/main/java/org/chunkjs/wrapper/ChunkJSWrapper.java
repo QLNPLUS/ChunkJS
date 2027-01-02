@@ -12,7 +12,12 @@ import net.minecraft.world.level.Level;
 import net.minecraftforge.server.ServerLifecycleHooks;
 //?}
 import org.chunkjs.ChunkJS;
+import org.chunkjs.jobs.ChunkJSJobs;
+import org.chunkjs.operations.BulkOperations;
+import org.chunkjs.operations.InspectionOperations;
 import org.chunkjs.operations.RegionFileOperations;
+
+import java.util.Map;
 
 /**
  * JS-facing API exposed as the "ChunkJS" global in KubeJS scripts.
@@ -132,6 +137,129 @@ public class ChunkJSWrapper {
         ServerLevel level = resolveLevel(dimension);
         if (level == null) return false;
         return RegionFileOperations.clearDroppedItems(level, chunkX, chunkZ);
+    }
+
+    // ---- inspection / diagnostics ----
+
+    /** Info about one chunk (loaded, on disk, status, counts). Returns null on failure. */
+    public static Map<String, Object> getChunkInfo(String dimension, int chunkX, int chunkZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return null;
+        return InspectionOperations.getChunkInfo(level, chunkX, chunkZ);
+    }
+
+    /** Info about one region file (exists, size, chunk count, loaded chunks, external files). */
+    public static Map<String, Object> getRegionInfo(String dimension, int regionX, int regionZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return null;
+        return InspectionOperations.getRegionInfo(level, regionX, regionZ);
+    }
+
+    /** Every chunk of a region that is on disk or currently loaded. */
+    @SuppressWarnings("unchecked")
+    public static Map<String, Object>[] listChunks(String dimension, int regionX, int regionZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return new Map[0];
+        return InspectionOperations.listChunks(level, regionX, regionZ);
+    }
+
+    /** What currently prevents a region from being unloaded (players, force-loads, spawn area). */
+    public static Map<String, Object> getRegionBlockers(String dimension, int regionX, int regionZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return null;
+        return InspectionOperations.getRegionBlockers(level, regionX, regionZ);
+    }
+
+    // ---- unloading ----
+
+    /** Schedule a loaded chunk to unload (refused when players/force-loads/spawn area block it). */
+    public static boolean unloadChunk(String dimension, int chunkX, int chunkZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return InspectionOperations.unloadChunk(level, chunkX, chunkZ);
+    }
+
+    /** Schedule every loaded chunk of a region to unload. */
+    public static boolean unloadRegion(String dimension, int regionX, int regionZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return InspectionOperations.unloadRegion(level, regionX, regionZ);
+    }
+
+    // ---- client refresh ----
+
+    /** Resend the chunk (blocks, light, block entities) to all tracking players. */
+    public static boolean refreshChunk(String dimension, int chunkX, int chunkZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return InspectionOperations.refreshChunk(level, chunkX, chunkZ);
+    }
+
+    // ---- batch operations ----
+
+    /** Export each listed chunk to destDir/chunk_&lt;x&gt;_&lt;z&gt;.nbt. */
+    public static boolean exportChunks(String dimension, int[] chunkXs, int[] chunkZs, String destDir) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return BulkOperations.exportChunks(level, chunkXs, chunkZs, destDir);
+    }
+
+    /** Delete each listed chunk. */
+    public static boolean deleteChunks(String dimension, int[] chunkXs, int[] chunkZs) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return BulkOperations.deleteChunks(level, chunkXs, chunkZs);
+    }
+
+    /** Export all existing chunks inside the inclusive chunk rectangle plus manifest.json. */
+    public static boolean exportArea(String dimension, int minChunkX, int minChunkZ,
+                                     int maxChunkX, int maxChunkZ, String destDir) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return BulkOperations.exportArea(level, minChunkX, minChunkZ, maxChunkX, maxChunkZ, destDir);
+    }
+
+    /** Import chunk_&lt;x&gt;_&lt;z&gt;.nbt files from sourceDir, shifting coordinates by the offsets. */
+    public static boolean importArea(String dimension, String sourceDir, int offsetChunkX, int offsetChunkZ) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return false;
+        return BulkOperations.importArea(level, sourceDir, offsetChunkX, offsetChunkZ);
+    }
+
+    // ---- async jobs ----
+
+    /** Queue a batched import (1 chunk per tick). Returns the job id, or -1 on error. */
+    public static long importChunksAsync(String dimension, String[] paths, int[] chunkXs, int[] chunkZs) {
+        return importChunksAsync(dimension, paths, chunkXs, chunkZs, ChunkJSJobs.DEFAULT_PER_TICK);
+    }
+
+    /** Queue a batched import processing {@code perTick} chunks per server tick. Returns the job id, or -1. */
+    public static long importChunksAsync(String dimension, String[] paths, int[] chunkXs, int[] chunkZs, int perTick) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return -1L;
+        return ChunkJSJobs.startImport(level, paths, chunkXs, chunkZs, perTick);
+    }
+
+    /** Queue a batched delete (1 chunk per tick). Returns the job id, or -1 on error. */
+    public static long deleteChunksAsync(String dimension, int[] chunkXs, int[] chunkZs) {
+        return deleteChunksAsync(dimension, chunkXs, chunkZs, ChunkJSJobs.DEFAULT_PER_TICK);
+    }
+
+    /** Queue a batched delete processing {@code perTick} chunks per server tick. Returns the job id, or -1. */
+    public static long deleteChunksAsync(String dimension, int[] chunkXs, int[] chunkZs, int perTick) {
+        ServerLevel level = resolveLevel(dimension);
+        if (level == null) return -1L;
+        return ChunkJSJobs.startDelete(level, chunkXs, chunkZs, perTick);
+    }
+
+    /** Progress snapshot of an async job ({@code total, processed, succeeded, failed, remaining, done, cancelled, lastError}). */
+    public static Map<String, Object> jobStatus(long jobId) {
+        return ChunkJSJobs.status(jobId);
+    }
+
+    /** Cancel a queued async job. Returns false when unknown or already finished. */
+    public static boolean cancelJob(long jobId) {
+        return ChunkJSJobs.cancel(jobId);
     }
 
     // ---- internal ----

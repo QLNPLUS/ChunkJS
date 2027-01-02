@@ -12,6 +12,7 @@ val mcVersion: String = property("minecraft_version").toString()
 val jdkVersion: Int = property("java_version").toString().toInt()
 val neoVer: String = property("neo_version").toString()
 val kjsVersion: String = property("kubejs_version").toString()
+val rhinoVer: String = property("rhino_version").toString()
 
 group = property("mod_group").toString()
 version = property("mod_version").toString()
@@ -43,6 +44,7 @@ dependencies {
     implementation("dev.latvian.mods:kubejs-neoforge:$kjsVersion") {
         isTransitive = false
     }
+    implementation("dev.latvian.mods:rhino:$rhinoVer")
 }
 
 neoForge {
